@@ -9,10 +9,10 @@ const USER_AGENT = 'corporate-translator/1.0';
  * OpenCode Go asks clients to send a stable session ID per conversation (used for routing and
  * prompt caching). We use one session per user per feature, hashed so no raw user IDs leave the server.
  */
-function sessionId(task: string): string {
+function sessionId(task: string, model: string): string {
   const who = requestContext.getStore()?.userId ?? 'system';
   const feature = task.split(':')[0];
-  return createHash('sha256').update(`${config.jwtSecret}:${who}:${feature}`).digest('hex').slice(0, 32);
+  return createHash('sha256').update(`${config.jwtSecret}:${who}:${feature}:${model}`).digest('hex').slice(0, 32);
 }
 
 /**
@@ -56,7 +56,7 @@ export function aiConfigured(): boolean {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function chatCompletion(messages: ChatMessage[], temperature: number, session: string): Promise<string> {
+async function chatCompletion(messages: ChatMessage[], temperature: number, session: string, model: string): Promise<string> {
   if (!config.ai.apiKey) {
     throw new AIError(
       'not_configured',
@@ -83,7 +83,7 @@ async function chatCompletion(messages: ChatMessage[], temperature: number, sess
           'x-opencode-session': session,
         },
         body: JSON.stringify({
-          model: config.ai.model,
+          model,
           messages,
           temperature,
           max_tokens: 4000,
@@ -186,22 +186,25 @@ export async function aiJSON<T extends z.ZodType>(opts: {
   schema: T;
   temperature?: number;
   task: string;
+  /** Defaults to OPENCODE_MODEL. */
+  model?: string;
 }): Promise<z.infer<T>> {
+  const model = opts.model ?? config.ai.model;
   const messages: ChatMessage[] = [
     { role: 'system', content: `${opts.system.trim()}\n${JSON_RULES}` },
     { role: 'user', content: opts.user },
   ];
   const temperature = opts.temperature ?? 0.7;
   const started = Date.now();
-  const session = sessionId(opts.task);
+  const session = sessionId(opts.task, model);
 
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const raw = await chatCompletion(messages, temperature, session);
+    const raw = await chatCompletion(messages, temperature, session, model);
     let problem: string;
     try {
       const parsed = opts.schema.safeParse(extractJSON(raw));
       if (parsed.success) {
-        console.log(`[ai] ${opts.task} ok in ${Date.now() - started}ms`);
+        console.log(`[ai] ${opts.task} (${model}) ok in ${Date.now() - started}ms`);
         return parsed.data;
       }
       problem = parsed.error.issues
@@ -211,7 +214,7 @@ export async function aiJSON<T extends z.ZodType>(opts: {
     } catch (e) {
       problem = `Not parseable as JSON (${(e as Error).message}).`;
     }
-    console.warn(`[ai] ${opts.task} invalid response (attempt ${attempt}): ${problem}`);
+    console.warn(`[ai] ${opts.task} (${model}) invalid response (attempt ${attempt}): ${problem}`);
     // Ask the model to repair its own output once.
     messages.push({ role: 'assistant', content: raw.slice(0, 6000) });
     messages.push({
