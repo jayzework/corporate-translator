@@ -31,7 +31,27 @@ export interface Translation {
     alternatives?: { intensity: number; text: string }[];
     detection?: Detection;
     seed?: boolean;
+    ensemble?: EnsembleReport;
   };
+}
+
+/** Every model's answer for one translation, when the server's multi-model mode is on. */
+export interface EnsembleReport {
+  outcome: 'judged' | 'fallback' | 'single';
+  /** Missing on translations saved before this field existed. */
+  fallback_reason?: 'timeout' | 'error' | 'unclear' | null;
+  judge_model: string | null;
+  reason: string | null;
+  candidates: {
+    model: string;
+    winner: boolean;
+    translated_text: string;
+    hidden_meaning: string | null;
+    accuracy: number | null;
+    note: string | null;
+  }[];
+  missed: string[];
+  repeated?: string[];
 }
 
 export interface Detection {

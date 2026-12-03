@@ -40,6 +40,8 @@ Corporate Translator is a full-stack, AI-powered web app that turns corporate ja
 9. **Daily phrase generation**: `GET /api/daily`, also checked hourly
 10. **Semantic search**: intent interpretation and re-ranking over the dictionary catalogue
 
+**Translation prompts live in a Claude Code skill**, `.claude/skills/corporate-translator/`. The server renders them at runtime (`server/src/ai/skill.ts`), so the app and Claude Code share one copy. When `OPENCODE_ENSEMBLE_MODELS` lists several models (opt-in; unset means `OPENCODE_MODEL` alone), each translation is sent to all of them in parallel. A judge model (`OPENCODE_JUDGE_MODEL`, using the skill's `prompts/judge.md`) then compares their answers, and only the most accurate one is returned (`server/src/ai/ensemble.ts`).
+
 Every AI call goes through `server/src/ai/client.ts`, which:
 - asks for **strict JSON** and validates it with **zod** schemas (`server/src/ai/features.ts`),
 - asks the model to **repair** invalid output once, then fails cleanly,
@@ -73,7 +75,9 @@ proj5/
 │       ├── seed.ts       # demo users, 44 phrases, community posts, votes, history
 │       ├── ai/
 │       │   ├── client.ts   # OpenCode Go client: retries, JSON extraction, validation/repair
-│       │   └── features.ts # prompts + zod schemas for all 9 AI capabilities
+│       │   ├── features.ts # prompts + zod schemas for all 9 AI capabilities
+│       │   ├── skill.ts    # loads the translator prompts from .claude/skills/corporate-translator
+│       │   └── ensemble.ts # multi-model fan-out + judge for translations
 │       ├── lib/          # auth middleware, http errors, constants
 │       └── routes/       # auth, translate, history, phrases, daily, stats
 └── client/
@@ -160,6 +164,8 @@ To run them separately: `npm run dev -w server` and `npm run dev -w client`.
 npm run build      # builds the client into client/dist and typechecks the server
 npm start          # serves API + built frontend on http://localhost:4000
 ```
+
+When you deploy, include `.claude/skills/corporate-translator/`, which holds the translation prompts. The server reads that folder at runtime and won't start without it. If your deploy puts it somewhere else, set `SKILL_DIR` in `server/.env` to the folder's path.
 
 ---
 
