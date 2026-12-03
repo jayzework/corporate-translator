@@ -95,7 +95,7 @@ export function PhraseFormModal({
       const r = editing
         ? await api.put<{ phrase: Phrase }>(`/phrases/${existing!.id}`, body)
         : await api.post<{ phrase: Phrase }>('/phrases', { ...body, ignore_similar: ignoreSimilar || undefined });
-      toast(editing ? 'Phrase updated' : 'Phrase submitted to the community 🎉');
+      toast(editing ? 'Phrase updated' : 'Phrase submitted to the community');
       onSaved(r.phrase);
       onClose();
     } catch (err) {
@@ -133,8 +133,8 @@ export function PhraseFormModal({
             )}
           </div>
           {!editing && !drafted && (
-            <p className="mt-1.5 text-xs text-slate-500">
-              <Sparkles className="mr-1 inline size-3 text-violet-500" />
+            <p className="mt-1.5 text-xs text-ink-500">
+              <Sparkles className="mr-1 inline size-3" aria-hidden />
               AI checks for duplicates, then writes the translation, explanation, category and example. You can edit everything before submitting.
             </p>
           )}
@@ -149,10 +149,10 @@ export function PhraseFormModal({
                 <p className="text-sm text-amber-800">{duplicate.message}</p>
                 <div className="mt-3 rounded-lg bg-white p-3 ring-1 ring-amber-200">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-semibold text-slate-900">{duplicate.phrase.phrase}</p>
+                    <p className="font-semibold text-ink-900">{duplicate.phrase.phrase}</p>
                     <CategoryBadge category={duplicate.phrase.category} />
                   </div>
-                  <p className="text-sm text-slate-600">{duplicate.phrase.plain_english}</p>
+                  <p className="text-sm text-ink-600">{duplicate.phrase.plain_english}</p>
                 </div>
                 {!duplicate.exact && (
                   <Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => submit(null, true)} loading={saving}>
@@ -170,7 +170,7 @@ export function PhraseFormModal({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label className="label" htmlFor="pf-plain">
-                Plain English {!editing && <span className="font-normal text-slate-400">(AI fills if blank)</span>}
+                Plain English {!editing && <span className="font-normal text-ink-400">(AI fills if blank)</span>}
               </label>
               <input id="pf-plain" className="input" value={form.plain_english} onChange={(e) => set('plain_english', e.target.value)} maxLength={500} required={editing} />
             </div>
@@ -184,7 +184,7 @@ export function PhraseFormModal({
             </div>
             <div>
               <label className="label" htmlFor="pf-cat">
-                Category {!editing && <span className="font-normal text-slate-400">(AI picks if blank)</span>}
+                Category {!editing && <span className="font-normal text-ink-400">(AI picks if blank)</span>}
               </label>
               <select id="pf-cat" className="input" value={form.category} onChange={(e) => set('category', e.target.value)} required={editing}>
                 <option value="">{editing ? 'Choose…' : 'Let AI decide'}</option>
@@ -194,7 +194,7 @@ export function PhraseFormModal({
               </select>
             </div>
             <div>
-              <label className="label" htmlFor="pf-h">Humour rating {form.humour_rating !== '' && <span className="text-orange-500">{form.humour_rating}/10</span>}</label>
+              <label className="label" htmlFor="pf-h">Humour rating {form.humour_rating !== '' && <span className="text-ink-700">{form.humour_rating}/10</span>}</label>
               <input
                 id="pf-h"
                 type="range"
@@ -202,7 +202,7 @@ export function PhraseFormModal({
                 max={10}
                 value={form.humour_rating === '' ? 5 : form.humour_rating}
                 onChange={(e) => set('humour_rating', Number(e.target.value))}
-                className="mt-2 w-full accent-orange-500"
+                className="mt-2 w-full accent-accent-600"
               />
             </div>
           </div>
@@ -210,7 +210,7 @@ export function PhraseFormModal({
 
         <ErrorNotice error={error} onRetry={() => setError(null)} />
 
-        <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 border-t border-ink-100 pt-4 sm:flex-row sm:justify-end">
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>

@@ -5,6 +5,13 @@ import { useAuth } from '../context/AuthContext';
 import { cn } from '../lib/utils';
 import { Avatar } from './ui';
 
+const BOTTOM = [
+  { to: '/', label: 'Home', icon: LayoutDashboard, end: true },
+  { to: '/translate', label: 'Translate', icon: Languages },
+  { to: '/dictionary', label: 'Dictionary', icon: BookOpen },
+  { to: '/community', label: 'Community', icon: UsersRound },
+];
+
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/translate', label: 'Translator', icon: Languages },
@@ -20,8 +27,8 @@ export function Logo({ className }: { className?: string }) {
     <div className={cn('flex items-center gap-2.5', className)}>
       <img src="/favicon.svg" alt="" className="size-9" />
       <div className="leading-tight">
-        <p className="font-display text-[15px] font-extrabold text-slate-900">Corporate Translator</p>
-        <p className="text-[11px] text-slate-400">Jargon in. Truth out.</p>
+        <p className="font-display text-base font-extrabold text-ink-900">Corporate Translator</p>
+        <p className="text-xs text-ink-500">Jargon in. Truth out.</p>
       </div>
     </div>
   );
@@ -44,14 +51,14 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition',
-                isActive ? 'bg-violet-50 text-violet-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                'group flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold transition',
+                isActive ? 'bg-accent-100 text-accent-800' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900',
               )
             }
           >
             {({ isActive }) => (
               <>
-                <Icon className={cn('size-[18px]', isActive ? 'text-violet-600' : 'text-slate-400 group-hover:text-slate-600')} />
+                <Icon className={cn('size-[18px]', isActive ? 'text-accent-700' : 'text-ink-500 group-hover:text-ink-700')} />
                 {label}
               </>
             )}
@@ -63,18 +70,18 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             onNavigate?.();
             navigate('/login');
           }}
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-rose-50 hover:text-rose-700"
+          className="flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold text-ink-600 transition hover:bg-rose-50 hover:text-rose-700"
         >
-          <LogOut className="size-[18px] text-slate-400" />
+          <LogOut className="size-[18px] text-ink-400" />
           Logout
         </button>
       </nav>
       {user && (
-        <div className="m-3 flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+        <div className="m-3 flex items-center gap-3 rounded-2xl border border-ink-200 bg-ink-50/70 p-3">
           <Avatar name={user.display_name} color={user.avatar_color} />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-800">{user.display_name}</p>
-            <p className="truncate text-xs text-slate-500">{user.job_title || 'Synergy Enthusiast'}</p>
+            <p className="truncate text-sm font-semibold text-ink-800">{user.display_name}</p>
+            <p className="truncate text-xs text-ink-500">{user.job_title || 'Synergy Enthusiast'}</p>
           </div>
         </div>
       )}
@@ -91,22 +98,46 @@ export function Layout() {
 
   return (
     <div className="min-h-screen">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-ink-200 bg-white lg:block">
         <SidebarContent />
       </aside>
 
-      {/* Mobile top bar + drawer */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-30 border-b border-ink-200 bg-white px-4 py-3 lg:hidden">
         <Logo />
-        <button onClick={() => setOpen(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label="Open menu">
-          <Menu className="size-5" />
-        </button>
       </header>
+
+      {/* Mobile bottom bar: thumb-reachable primary navigation */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-ink-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Primary">
+        {BOTTOM.map(({ to, label, icon: Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) => cn('flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold', isActive ? 'text-accent-700' : 'text-ink-500')}
+          >
+            {({ isActive }) => (
+              <>
+                <span className={cn('flex h-7 w-12 items-center justify-center rounded-full', isActive && 'bg-accent-100')}>
+                  <Icon className="size-5" />
+                </span>
+                {label}
+              </>
+            )}
+          </NavLink>
+        ))}
+        <button onClick={() => setOpen(true)} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-ink-500" aria-label="More">
+          <span className="flex h-7 w-12 items-center justify-center rounded-full">
+            <Menu className="size-5" />
+          </span>
+          More
+        </button>
+      </nav>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
+          <div className="absolute inset-0 bg-ink-900/40" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 left-0 w-72 animate-fade-up bg-white shadow-xl">
-            <button onClick={() => setOpen(false)} className="absolute top-5 right-3 rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Close menu">
+            <button onClick={() => setOpen(false)} className="absolute top-5 right-3 rounded-lg p-2 text-ink-500 hover:bg-ink-100" aria-label="Close menu">
               <X className="size-5" />
             </button>
             <SidebarContent onNavigate={() => setOpen(false)} />
@@ -115,7 +146,7 @@ export function Layout() {
       )}
 
       <main className="lg:pl-64">
-        <div key={location.pathname} className="mx-auto max-w-6xl animate-fade-up px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+        <div key={location.pathname} className="mx-auto max-w-6xl animate-fade-up px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:py-10">
           <Outlet />
         </div>
       </main>

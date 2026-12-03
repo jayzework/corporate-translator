@@ -98,29 +98,29 @@ export function ProfilePage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6">
           <section className="card overflow-hidden">
-            <div className="h-20 bg-gradient-to-r from-violet-500 via-indigo-500 to-orange-400" />
+            <div className="h-20 bg-ink-100" />
             <div className="-mt-10 px-5 pb-5">
               <div className="rounded-full bg-white p-1 inline-block">
                 <Avatar name={form.display_name || user!.display_name} color={form.avatar_color} size="xl" />
               </div>
               <h2 className="mt-2 text-xl font-bold">{user!.display_name}</h2>
-              <p className="text-sm text-slate-500">{user!.job_title || 'Synergy Enthusiast'}</p>
-              {user!.bio && <p className="mt-2 text-sm text-slate-600">{user!.bio}</p>}
-              <p className="mt-3 text-xs text-slate-400">
+              <p className="text-sm text-ink-500">{user!.job_title || 'Synergy Enthusiast'}</p>
+              {user!.bio && <p className="mt-2 text-sm text-ink-600">{user!.bio}</p>}
+              <p className="mt-3 text-xs text-ink-400">
                 {user!.email} · joined {parseDate(user!.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
               </p>
             </div>
           </section>
 
           <section className="card p-5">
-            <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Corporate rank</p>
+            <p className="text-sm font-semibold text-ink-600">Corporate rank</p>
             {rank ? (
               <>
-                <p className="mt-1 font-display text-xl font-bold text-violet-700">{rank.title}</p>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-orange-400 transition-all duration-700" style={{ width: `${progress}%` }} />
+                <p className="mt-1 font-display text-xl font-bold text-ink-900">{rank.title}</p>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-ink-100">
+                  <div className="h-full rounded-full bg-ink-700 transition-all duration-700" style={{ width: `${progress}%` }} />
                 </div>
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-ink-500">
                   {rank.points} pts{rank.next_title ? ` · ${rank.next_at! - rank.points} to promotion to ${rank.next_title}` : ' · You have reached the C-suite.'}
                 </p>
               </>
@@ -129,7 +129,7 @@ export function ProfilePage() {
             )}
           </section>
 
-          <section className="card grid grid-cols-2 gap-px overflow-hidden bg-slate-100 p-0">
+          <section className="card grid grid-cols-2 gap-px overflow-hidden bg-ink-100 p-0">
             {s
               ? (
                   [
@@ -144,14 +144,14 @@ export function ProfilePage() {
                   ] as const
                 ).map(([label, v]) => (
                   <div key={label} className="bg-white p-4">
-                    <p className="font-display text-xl font-bold text-slate-900">{v}</p>
-                    <p className="text-xs text-slate-500">{label}</p>
+                    <p className="font-display text-xl font-bold text-ink-900">{v}</p>
+                    <p className="text-xs text-ink-500">{label}</p>
                   </div>
                 ))
               : Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-16 rounded-none" />)}
             {fav && (
-              <div className="col-span-2 bg-white p-4 text-sm text-slate-600">
-                Favourite personality: <span className="font-semibold">{fav.emoji} {fav.label}</span>
+              <div className="col-span-2 bg-white p-4 text-sm text-ink-600">
+                Favourite personality: <span className="font-semibold">{fav.label}</span>
               </div>
             )}
           </section>
@@ -173,7 +173,7 @@ export function ProfilePage() {
             <div>
               <label className="label" htmlFor="p-bio">Bio</label>
               <textarea id="p-bio" rows={3} className="input resize-none" value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} maxLength={280} placeholder="Passionate about leveraging synergies…" />
-              <p className="mt-1 text-right text-xs text-slate-400">{form.bio.length}/280</p>
+              <p className="mt-1 text-right text-xs text-ink-400">{form.bio.length}/280</p>
             </div>
             <div>
               <p className="label">Avatar colour</p>
@@ -183,7 +183,7 @@ export function ProfilePage() {
                     key={c}
                     type="button"
                     onClick={() => setForm({ ...form, avatar_color: c })}
-                    className={cn('size-8 rounded-full ring-offset-2 transition', AVATAR_STYLE[c], form.avatar_color === c ? 'ring-2 ring-violet-500' : 'hover:ring-2 hover:ring-slate-300')}
+                    className={cn('size-8 rounded-full ring-offset-2 transition', AVATAR_STYLE[c], form.avatar_color === c ? 'ring-2 ring-accent-500' : 'hover:ring-2 hover:ring-ink-300')}
                     aria-label={`Avatar colour ${c}`}
                     aria-pressed={form.avatar_color === c}
                   />
@@ -199,7 +199,7 @@ export function ProfilePage() {
 
           <form onSubmit={changePassword} className="card space-y-4 p-5">
             <h2 className="flex items-center gap-2 text-base font-semibold">
-              <KeyRound className="size-4 text-slate-400" /> Change password
+              <KeyRound className="size-4 text-ink-400" /> Change password
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -221,7 +221,7 @@ export function ProfilePage() {
 
           <section className="card border-rose-200 p-5">
             <h2 className="text-base font-semibold text-rose-700">Danger zone</h2>
-            <p className="mt-1 text-sm text-slate-600">Deleting your account removes your history and favourites. Phrases you submitted stay in the dictionary, credited to a &ldquo;Former employee&rdquo;.</p>
+            <p className="mt-1 text-sm text-ink-600">Deleting your account removes your history and favourites. Phrases you submitted stay in the dictionary, credited to a &ldquo;Former employee&rdquo;.</p>
             <Button variant="secondary" className="mt-4 text-rose-600" onClick={() => setDeleteOpen(true)} icon={<Trash2 className="size-4" />}>
               Delete account
             </Button>
@@ -231,7 +231,7 @@ export function ProfilePage() {
 
       <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title="We're sorry to see you go">
         <form onSubmit={deleteAccount} className="space-y-4">
-          <p className="text-sm text-slate-600">This is your exit interview. Enter your password to confirm. This can&apos;t be undone.</p>
+          <p className="text-sm text-ink-600">This is your exit interview. Enter your password to confirm. This can&apos;t be undone.</p>
           <input type="password" className="input" value={deletePw} onChange={(e) => setDeletePw(e.target.value)} placeholder="Password" required autoComplete="current-password" />
           {deleteError && <p className="text-sm text-rose-600">{deleteError}</p>}
           <div className="flex justify-end gap-2">

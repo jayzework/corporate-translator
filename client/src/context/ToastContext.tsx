@@ -23,7 +23,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[60] flex flex-col items-center gap-2 px-4 sm:items-end sm:pr-6" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[60] lg:bottom-4 flex flex-col items-center gap-2 px-4 sm:items-end sm:pr-6" aria-live="polite">
         {toasts.map((t) => {
           const I = Icon[t.kind];
           return (
@@ -35,8 +35,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               )}
             >
               <I className={cn('mt-0.5 size-4 shrink-0', t.kind === 'error' ? 'text-rose-500' : t.kind === 'info' ? 'text-sky-500' : 'text-emerald-500')} />
-              <p className="flex-1 text-slate-700">{t.message}</p>
-              <button onClick={() => dismiss(t.id)} className="text-slate-400 hover:text-slate-600" aria-label="Dismiss">
+              <p className="flex-1 text-ink-700">{t.message}</p>
+              <button onClick={() => dismiss(t.id)} className="text-ink-400 hover:text-ink-600" aria-label="Dismiss">
                 <X className="size-4" />
               </button>
             </div>
