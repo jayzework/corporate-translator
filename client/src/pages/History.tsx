@@ -1,4 +1,4 @@
-import { ChevronDown, Search, Star, Trash2, X } from 'lucide-react';
+import { ChevronDown, Inbox, Search, Star, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TranslationResult } from '../components/TranslationResult';
@@ -83,7 +83,7 @@ export function HistoryPage() {
 
       <div className="flex flex-col gap-3 md:flex-row">
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-400" />
           <input className="input pl-10" placeholder="Search your translations…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search history" />
         </div>
         <select className="input md:w-64" value={mode} onChange={(e) => setMode(e.target.value)} aria-label="Filter by translation mode">
@@ -93,7 +93,7 @@ export function HistoryPage() {
           <optgroup label="Personality">
             {PERSONALITIES.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.emoji} {p.label}
+                {p.label}
               </option>
             ))}
           </optgroup>
@@ -103,7 +103,7 @@ export function HistoryPage() {
           aria-pressed={favourites}
           className={cn(
             'inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition',
-            favourites ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+            favourites ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-ink-200 bg-white text-ink-600 hover:bg-ink-50',
           )}
         >
           <Star className={cn('size-4', favourites && 'fill-amber-400 text-amber-400')} /> Favourites
@@ -138,32 +138,32 @@ export function HistoryPage() {
                   <li key={t.id} className="card overflow-hidden">
                     <div className="flex items-start gap-3 p-4">
                       <button className="min-w-0 flex-1 text-left" onClick={() => setOpenId(open ? null : t.id)} aria-expanded={open}>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                          <span className={cn('rounded-md px-1.5 py-0.5 font-medium', t.direction === 'corporate_to_human' ? 'bg-violet-50 text-violet-700' : 'bg-indigo-50 text-indigo-700')}>
-                            {t.direction === 'corporate_to_human' ? `${p?.emoji ?? ''} ${p?.label ?? 'Human'}` : `👔 Corporate ${t.intensity}/10`}
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-400">
+                          <span className={cn('rounded-md px-1.5 py-0.5 font-medium', t.direction === 'corporate_to_human' ? 'bg-ink-100 text-ink-700' : 'bg-ink-900 text-white')}>
+                            {t.direction === 'corporate_to_human' ? (p?.label ?? 'Human') : `Corporate ${t.intensity}/10`}
                           </span>
                           <time dateTime={parseDate(t.created_at).toISOString()} title={parseDate(t.created_at).toLocaleString()}>
                             {timeAgo(t.created_at)}
                           </time>
                           {t.category && <span>· {t.category}</span>}
                         </div>
-                        <p className={cn('mt-1.5 text-sm text-slate-500', !open && 'line-clamp-1')}>{t.input_text}</p>
-                        {!open && <p className="line-clamp-2 text-[15px] font-medium text-slate-800">→ {t.translated_text}</p>}
+                        <p className={cn('mt-1.5 text-sm text-ink-500', !open && 'line-clamp-1')}>{t.input_text}</p>
+                        {!open && <p className="line-clamp-2 text-base font-medium text-ink-800">{t.translated_text}</p>}
                       </button>
                       <div className="flex shrink-0 items-center gap-0.5">
-                        <button onClick={() => toggleFav(t)} className="rounded-lg p-2 text-slate-400 hover:bg-amber-50 hover:text-amber-500" aria-label={t.is_favourite ? 'Remove from favourites' : 'Add to favourites'}>
+                        <button onClick={() => toggleFav(t)} className="rounded-lg p-2 text-ink-400 hover:bg-amber-50 hover:text-amber-500" aria-label={t.is_favourite ? 'Remove from favourites' : 'Add to favourites'}>
                           <Star className={cn('size-4', t.is_favourite && 'fill-amber-400 text-amber-400')} />
                         </button>
-                        <button onClick={() => setToDelete(t)} className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label="Delete translation">
+                        <button onClick={() => setToDelete(t)} className="rounded-lg p-2 text-ink-400 hover:bg-rose-50 hover:text-rose-600" aria-label="Delete translation">
                           <Trash2 className="size-4" />
                         </button>
-                        <button onClick={() => setOpenId(open ? null : t.id)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100" aria-label={open ? 'Collapse' : 'Expand'}>
+                        <button onClick={() => setOpenId(open ? null : t.id)} className="rounded-lg p-2 text-ink-400 hover:bg-ink-100" aria-label={open ? 'Collapse' : 'Expand'}>
                           <ChevronDown className={cn('size-4 transition', open && 'rotate-180')} />
                         </button>
                       </div>
                     </div>
                     {open && (
-                      <div className="border-t border-slate-100 bg-slate-50/50 p-4">
+                      <div className="border-t border-ink-100 bg-ink-50/50 p-4">
                         <TranslationResult translation={t} onChange={update} />
                       </div>
                     )}
@@ -174,9 +174,9 @@ export function HistoryPage() {
             <Pagination page={data.page} pages={data.pages} onChange={setPage} />
           </>
         ) : filtersActive ? (
-          <EmptyState emoji="🔎" title="No translations match">Try a different search or clear your filters.</EmptyState>
+          <EmptyState icon={Search} title="No translations match">Try a different search or clear your filters.</EmptyState>
         ) : (
-          <EmptyState emoji="📭" title="No translations yet" action={<Link to="/translate"><Button size="sm">Open the translator</Button></Link>}>
+          <EmptyState icon={Inbox} title="No translations yet" action={<Link to="/translate"><Button size="sm">Open the translator</Button></Link>}>
             Every translation you make is saved here automatically.
           </EmptyState>
         )}

@@ -1,3 +1,4 @@
+import { FolderX } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Layout } from './components/Layout';
@@ -35,10 +36,10 @@ function GuestOnly({ children }: { children: ReactNode }) {
 function NotFound() {
   return (
     <div className="py-20 text-center">
-      <p className="text-5xl">🗂️</p>
+      <FolderX className="mx-auto size-12 text-ink-500" aria-hidden />
       <h1 className="mt-4 text-2xl font-bold">404: This page has been right-sized</h1>
-      <p className="mt-2 text-slate-500">We've decided to go in a different direction.</p>
-      <Link to="/" className="mt-6 inline-block font-medium text-violet-600 hover:underline">
+      <p className="mt-2 text-ink-500">We've decided to go in a different direction.</p>
+      <Link to="/" className="mt-6 inline-block font-medium text-accent-600 hover:underline">
         Circle back to the dashboard
       </Link>
     </div>

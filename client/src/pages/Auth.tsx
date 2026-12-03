@@ -22,9 +22,7 @@ function AuthShell({ children }: { children: ReactNode }) {
   const ex = EXAMPLES[i];
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden bg-gradient-to-br from-violet-700 via-indigo-700 to-indigo-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="absolute -top-24 -right-24 size-96 rounded-full bg-orange-400/20 blur-3xl" />
-        <div className="absolute bottom-0 left-0 size-80 rounded-full bg-violet-400/20 blur-3xl" />
+      <div className="relative hidden overflow-hidden bg-ink-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div className="relative flex items-center gap-2.5">
           <img src="/favicon.svg" alt="" className="size-10 rounded-xl ring-2 ring-white/20" />
           <span className="font-display text-lg font-extrabold">Corporate Translator</span>
@@ -34,17 +32,17 @@ function AuthShell({ children }: { children: ReactNode }) {
             Because corporate speak shouldn&apos;t require a translator.
           </h2>
           <div key={i} className="mt-10 max-w-md animate-fade-up space-y-3">
-            <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur">
-              <p className="text-xs font-semibold tracking-wider text-violet-200 uppercase">They said</p>
+            <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15">
+              <p className="text-sm font-semibold text-ink-200">They said</p>
               <p className="mt-1 text-lg">&ldquo;{ex.c}&rdquo;</p>
             </div>
-            <div className="ml-8 rounded-2xl bg-white p-4 text-slate-900 shadow-xl">
-              <p className="text-xs font-semibold tracking-wider text-orange-500 uppercase">They meant</p>
+            <div className="ml-8 rounded-2xl bg-white p-4 text-ink-900 shadow-xl">
+              <p className="text-sm font-semibold text-accent-700">They meant</p>
               <p className="mt-1 text-lg font-medium">{ex.h}</p>
             </div>
           </div>
         </div>
-        <p className="relative text-sm text-violet-200">Six translation personalities · Human → Corporate · AI semantic search</p>
+        <p className="relative text-sm text-accent-200">Six translation personalities · Human → Corporate · AI semantic search</p>
       </div>
       <div className="flex items-center justify-center px-4 py-12 sm:px-8">
         <div className="w-full max-w-sm">
@@ -86,7 +84,7 @@ export function LoginPage() {
   return (
     <AuthShell>
       <h1 className="text-2xl font-bold">Welcome back</h1>
-      <p className="mt-1 text-sm text-slate-500">Log in to decode today&apos;s jargon.</p>
+      <p className="mt-1 text-sm text-ink-500">Log in to decode today&apos;s jargon.</p>
       <form onSubmit={submit} className="mt-8 space-y-4">
         <div>
           <label className="label" htmlFor="email">Work email</label>
@@ -101,19 +99,19 @@ export function LoginPage() {
           Log in
         </Button>
       </form>
-      <div className="mt-4 rounded-xl border border-dashed border-violet-200 bg-violet-50/60 p-3 text-center">
-        <p className="text-xs text-violet-700">Just looking around?</p>
+      <div className="mt-4 rounded-xl border border-dashed border-accent-200 bg-accent-50/60 p-3 text-center">
+        <p className="text-xs text-accent-700">Just looking around?</p>
         <button
           type="button"
-          className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-violet-700 hover:underline"
+          className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-accent-700 hover:underline"
           onClick={(e) => submit(e, { email: 'demo@corptranslator.app', password: 'synergy123' })}
         >
           <Sparkles className="size-3.5" /> Use the demo account
         </button>
       </div>
-      <p className="mt-6 text-center text-sm text-slate-500">
+      <p className="mt-6 text-center text-sm text-ink-500">
         New here?{' '}
-        <Link to="/register" className="font-semibold text-violet-600 hover:underline">
+        <Link to="/register" className="font-semibold text-accent-600 hover:underline">
           Create an account
         </Link>
       </p>
@@ -152,7 +150,7 @@ export function RegisterPage() {
   return (
     <AuthShell>
       <h1 className="text-2xl font-bold">Create your account</h1>
-      <p className="mt-1 text-sm text-slate-500">Onboard yourself. No synergy required.</p>
+      <p className="mt-1 text-sm text-ink-500">Onboard yourself. No synergy required.</p>
       <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
         <div>
           <label className="label" htmlFor="name">Name</label>
@@ -161,7 +159,7 @@ export function RegisterPage() {
         </div>
         <div>
           <label className="label" htmlFor="title">
-            Job title <span className="font-normal text-slate-400">(optional, encouraged)</span>
+            Job title <span className="font-normal text-ink-400">(optional, encouraged)</span>
           </label>
           <input id="title" className="input" value={form.job_title} onChange={set('job_title')} placeholder="Head of Vibes" />
         </div>
@@ -174,16 +172,16 @@ export function RegisterPage() {
           <label className="label" htmlFor="rpass">Password</label>
           <input id="rpass" type="password" required className="input" value={form.password} onChange={set('password')} autoComplete="new-password" />
           <FieldError msg={errors.password ?? undefined} />
-          {!errors.password && <p className="mt-1 text-xs text-slate-400">At least 8 characters, with letters and numbers.</p>}
+          {!errors.password && <p className="mt-1 text-xs text-ink-400">At least 8 characters, with letters and numbers.</p>}
         </div>
         {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">{error}</p>}
         <Button type="submit" className="w-full" size="lg" loading={loading} icon={<ArrowRight className="size-4" />}>
           Create account
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-slate-500">
+      <p className="mt-6 text-center text-sm text-ink-500">
         Already onboarded?{' '}
-        <Link to="/login" className="font-semibold text-violet-600 hover:underline">
+        <Link to="/login" className="font-semibold text-accent-600 hover:underline">
           Log in
         </Link>
       </p>

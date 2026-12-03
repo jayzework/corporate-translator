@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowRightLeft, Briefcase, Smile, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowRightLeft, Briefcase, Search, Smile, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { TranslationResult } from '../components/TranslationResult';
@@ -99,7 +99,7 @@ export function TranslatorPage() {
     <div>
       <PageHeader title="Translator" subtitle="Decode the jargon, or weaponise it. Your choice." />
 
-      <div className="mb-6 grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5 sm:inline-grid sm:w-auto">
+      <div className="mb-6 grid grid-cols-2 gap-2 rounded-2xl bg-ink-100 p-1.5 sm:inline-grid sm:w-auto">
         {(
           [
             ['corporate_to_human', 'Corporate', 'Human', Briefcase],
@@ -110,8 +110,8 @@ export function TranslatorPage() {
             key={d}
             onClick={() => switchDirection(d)}
             className={cn(
-              'flex items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-sm font-semibold whitespace-nowrap transition sm:gap-2 sm:px-6',
-              direction === d ? 'bg-white text-violet-700 shadow-sm' : 'text-slate-500 hover:text-slate-800',
+              'flex items-center justify-center gap-1.5 rounded-full px-2 py-2.5 text-sm font-semibold whitespace-nowrap transition sm:gap-2 sm:px-6',
+              direction === d ? 'bg-ink-900 text-white' : 'text-ink-500 hover:text-ink-800',
             )}
             aria-pressed={direction === d}
           >
@@ -126,10 +126,10 @@ export function TranslatorPage() {
         <div className="space-y-5">
           <div className="card p-5">
             <div className="mb-2 flex items-center justify-between">
-              <label htmlFor="tr-input" className="text-sm font-semibold text-slate-700">
+              <label htmlFor="tr-input" className="text-sm font-semibold text-ink-700">
                 {toHuman ? 'Paste the corporate jargon' : 'Say what you actually mean'}
               </label>
-              <span className={cn('text-xs tabular-nums', text.length > MAX * 0.9 ? 'text-rose-500' : 'text-slate-400')}>
+              <span className={cn('text-xs tabular-nums', text.length > MAX * 0.9 ? 'text-rose-500' : 'text-ink-400')}>
                 {text.length}/{MAX}
               </span>
             </div>
@@ -145,12 +145,12 @@ export function TranslatorPage() {
               className="input min-h-40 resize-y text-base leading-relaxed"
             />
             <div className="mt-3 flex flex-wrap gap-1.5">
-              <span className="py-1 text-xs text-slate-400">Try:</span>
+              <span className="py-1 text-xs text-ink-400">Try:</span>
               {EXAMPLES[direction].map((ex) => (
                 <button
                   key={ex}
                   onClick={() => setText(ex)}
-                  className="max-w-[16rem] truncate rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600 transition hover:bg-violet-100 hover:text-violet-700"
+                  className="max-w-[16rem] truncate rounded-full bg-ink-100 px-2.5 py-1 text-xs text-ink-600 transition hover:bg-accent-100 hover:text-accent-700"
                   title={ex}
                 >
                   {ex}
@@ -161,7 +161,7 @@ export function TranslatorPage() {
 
           {toHuman ? (
             <div className="card p-5">
-              <p className="mb-3 text-sm font-semibold text-slate-700">Translation personality</p>
+              <p className="mb-3 text-sm font-semibold text-ink-700">Translation personality</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {PERSONALITIES.map((p) => (
                   <button
@@ -170,25 +170,25 @@ export function TranslatorPage() {
                     aria-pressed={personality === p.id}
                     className={cn(
                       'relative rounded-xl border p-3 text-left transition',
-                      personality === p.id ? 'border-violet-400 bg-violet-50 ring-4 ring-violet-100' : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
+                      personality === p.id ? 'border-accent-400 bg-accent-50 ring-4 ring-accent-100' : 'border-ink-200 hover:border-ink-300 hover:bg-ink-50',
                     )}
                   >
-                    <span className="text-xl">{p.emoji}</span>
-                    <p className="mt-1 text-sm font-semibold text-slate-800">{p.label}</p>
-                    <p className="text-xs text-slate-500">{p.blurb}</p>
+                    <p.icon className="size-5 text-ink-700" aria-hidden />
+                    <p className="mt-1 text-sm font-semibold text-ink-800">{p.label}</p>
+                    <p className="text-xs text-ink-500">{p.blurb}</p>
                     {variants[p.id] && variants[p.id]!.input_text === text.trim() && <span className="absolute top-2 right-2 size-2 rounded-full bg-emerald-400" title="Already translated" />}
                   </button>
                 ))}
               </div>
-              {result && <p className="mt-3 text-xs text-slate-500">Tip: pick another personality to instantly re-translate.</p>}
+              {result && <p className="mt-3 text-xs text-ink-500">Tip: pick another personality to instantly re-translate.</p>}
             </div>
           ) : (
             <div className="card p-5">
               <div className="flex items-center justify-between">
-                <label htmlFor="tr-intensity" className="text-sm font-semibold text-slate-700">
+                <label htmlFor="tr-intensity" className="text-sm font-semibold text-ink-700">
                   Corporate intensity
                 </label>
-                <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">
+                <span className="rounded-full bg-ink-100 px-2.5 py-1 text-xs font-semibold text-ink-700">
                   {intensity}/10 · {INTENSITY_LABELS[intensity]}
                 </span>
               </div>
@@ -199,9 +199,9 @@ export function TranslatorPage() {
                 max={10}
                 value={intensity}
                 onChange={(e) => setIntensity(Number(e.target.value))}
-                className="mt-4 w-full accent-violet-600"
+                className="mt-4 w-full accent-accent-600"
               />
-              <div className="mt-1 flex justify-between text-[11px] text-slate-400">
+              <div className="mt-1 flex justify-between text-xs text-ink-400">
                 <span>Human-ish</span>
                 <span>Middle manager</span>
                 <span>Buzzword singularity</span>
@@ -211,7 +211,7 @@ export function TranslatorPage() {
 
           <Button size="lg" className="w-full" onClick={() => translate()} loading={loading} disabled={text.trim().length < 2} icon={!loading && <Sparkles className="size-4" />}>
             {toHuman ? 'Translate to Human' : 'Make it Corporate'}
-            <kbd className="ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-medium sm:inline">⌘↵</kbd>
+            <kbd className="ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 text-xs font-medium sm:inline">⌘↵</kbd>
           </Button>
         </div>
 
@@ -226,7 +226,7 @@ export function TranslatorPage() {
             <>
               {toHuman && tried.length > 1 && (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs text-slate-400">Compare:</span>
+                  <span className="text-xs text-ink-400">Compare:</span>
                   {tried.map((p) => (
                     <button
                       key={p.id}
@@ -236,16 +236,16 @@ export function TranslatorPage() {
                       }}
                       className={cn(
                         'rounded-full px-2.5 py-1 text-xs font-medium transition',
-                        result.personality === p.id ? 'bg-violet-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50',
+                        result.personality === p.id ? 'bg-accent-600 text-white' : 'bg-white text-ink-600 ring-1 ring-ink-200 hover:bg-ink-50',
                       )}
                     >
-                      {p.emoji} {p.label}
+                      {p.label}
                     </button>
                   ))}
                 </div>
               )}
-              <div className="rounded-xl border border-slate-200 bg-white/70 px-4 py-3 text-sm text-slate-500">
-                <span className="font-semibold text-slate-600">Original: </span>
+              <div className="rounded-xl border border-ink-200 bg-white/70 px-4 py-3 text-sm text-ink-500">
+                <span className="font-semibold text-ink-600">Original: </span>
                 {result.input_text}
               </div>
               <TranslationResult
@@ -259,7 +259,7 @@ export function TranslatorPage() {
               />
               <button
                 onClick={() => switchDirection(toHuman ? 'human_to_corporate' : 'corporate_to_human')}
-                className="mx-auto flex items-center gap-1.5 text-sm font-medium text-violet-600 hover:underline"
+                className="mx-auto flex items-center gap-1.5 text-sm font-medium text-accent-600 hover:underline"
               >
                 <ArrowRightLeft className="size-4" />
                 Translate this back to {toHuman ? 'Corporate' : 'Human'}
@@ -267,9 +267,9 @@ export function TranslatorPage() {
             </>
           ) : (
             <div className="card flex flex-col items-center justify-center px-6 py-16 text-center">
-              <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-100 to-orange-100 text-3xl">{toHuman ? '🕵️' : '👔'}</div>
+              <div className="mb-4 flex size-16 items-center justify-center rounded-2xl bg-ink-100 text-3xl">{toHuman ? <Search className="size-7 text-ink-600" /> : <Briefcase className="size-7 text-ink-600" />}</div>
               <h3 className="text-lg font-semibold">{toHuman ? 'What did they actually mean?' : 'Need to sound important?'}</h3>
-              <p className="mt-1 max-w-xs text-sm text-slate-500">
+              <p className="mt-1 max-w-xs text-sm text-ink-500">
                 {toHuman
                   ? 'Paste any corporate sentence, email or entire paragraph and pick a personality.'
                   : 'Type an honest sentence and choose how corporate it should sound, from 1 to 10.'}

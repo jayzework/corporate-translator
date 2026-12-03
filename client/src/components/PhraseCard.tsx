@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Copy, Pencil, Sparkles, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, Copy, Pencil, Sparkles, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '../context/ToastContext';
 import { api } from '../lib/api';
@@ -35,23 +35,23 @@ export function VoteButtons({ phrase, onChange }: { phrase: Phrase; onChange: (p
     }
   }
   return (
-    <div className="flex items-center gap-1 rounded-xl bg-slate-50 p-1 ring-1 ring-slate-200">
+    <div className="flex items-center gap-1 rounded-xl bg-ink-50 p-1 ring-1 ring-ink-200">
       <button
         onClick={() => vote(1)}
         aria-label="Upvote"
         aria-pressed={phrase.my_vote === 1}
-        className={cn('rounded-lg p-1.5 transition hover:bg-white', phrase.my_vote === 1 ? 'text-violet-600' : 'text-slate-400 hover:text-slate-700')}
+        className={cn('rounded-lg p-1.5 transition hover:bg-white', phrase.my_vote === 1 ? 'text-accent-600' : 'text-ink-400 hover:text-ink-700')}
       >
-        <ThumbsUp className={cn('size-4', phrase.my_vote === 1 && 'fill-violet-200')} />
+        <ThumbsUp className={cn('size-4', phrase.my_vote === 1 && 'fill-accent-200')} />
       </button>
-      <span className={cn('min-w-6 text-center text-sm font-semibold tabular-nums', phrase.score > 0 ? 'text-violet-700' : phrase.score < 0 ? 'text-rose-600' : 'text-slate-500')}>
+      <span className={cn('min-w-6 text-center text-sm font-semibold tabular-nums', phrase.score > 0 ? 'text-accent-700' : phrase.score < 0 ? 'text-rose-600' : 'text-ink-500')}>
         {phrase.score}
       </span>
       <button
         onClick={() => vote(-1)}
         aria-label="Downvote"
         aria-pressed={phrase.my_vote === -1}
-        className={cn('rounded-lg p-1.5 transition hover:bg-white', phrase.my_vote === -1 ? 'text-rose-600' : 'text-slate-400 hover:text-slate-700')}
+        className={cn('rounded-lg p-1.5 transition hover:bg-white', phrase.my_vote === -1 ? 'text-rose-600' : 'text-ink-400 hover:text-ink-700')}
       >
         <ThumbsDown className={cn('size-4', phrase.my_vote === -1 && 'fill-rose-200')} />
       </button>
@@ -100,22 +100,22 @@ export function PhraseCard({
         <VoteButtons phrase={phrase} onChange={onChange} />
       </div>
       <h3 className="mt-3 text-lg leading-snug font-bold">&ldquo;{phrase.phrase}&rdquo;</h3>
-      <p className="mt-1.5 text-[15px] text-slate-600">
-        <span className="font-semibold text-orange-600">Translation: </span>
+      <p className="mt-1.5 text-base text-ink-600">
+        <span className="font-semibold text-ink-900">Translation: </span>
         {phrase.plain_english}
       </p>
 
       {open && (
         <div className="mt-4 animate-fade-up space-y-3 text-sm">
-          <p className="text-slate-600">{phrase.explanation}</p>
-          <p className="rounded-xl bg-slate-50 px-3 py-2 text-slate-600 italic">{phrase.example_usage}</p>
+          <p className="text-ink-600">{phrase.explanation}</p>
+          <p className="rounded-xl bg-ink-50 px-3 py-2 text-ink-600 italic">{phrase.example_usage}</p>
         </div>
       )}
 
       <div className="mt-auto pt-4">
         <HumourMeter rating={phrase.humour_rating} compact />
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-          <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500">
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-ink-100 pt-3">
+          <div className="flex min-w-0 items-center gap-2 text-xs text-ink-500">
             {phrase.author ? (
               <>
                 <Avatar name={phrase.author.display_name} color={phrase.author.avatar_color} size="sm" />
@@ -125,29 +125,29 @@ export function PhraseCard({
               </>
             ) : (
               <span className="inline-flex items-center gap-1">
-                {phrase.ai_generated ? <Sparkles className="size-3.5 text-violet-500" /> : '📘'} {phrase.ai_generated ? 'AI pick' : 'Official dictionary'}
+                {phrase.ai_generated ? <Sparkles className="size-3.5" aria-hidden /> : <BookOpen className="size-3.5" aria-hidden />} {phrase.ai_generated ? 'AI pick' : 'Official dictionary'}
               </span>
             )}
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
             <button
               onClick={async () => (await copyText(`"${phrase.phrase}" = ${phrase.plain_english}`)) && toast('Copied to clipboard')}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700"
               aria-label="Copy phrase"
             >
               <Copy className="size-4" />
             </button>
             {phrase.is_mine && (
               <>
-                <button onClick={() => setEditing(true)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Edit phrase">
+                <button onClick={() => setEditing(true)} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700" aria-label="Edit phrase">
                   <Pencil className="size-4" />
                 </button>
-                <button onClick={() => setConfirm(true)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" aria-label="Delete phrase">
+                <button onClick={() => setConfirm(true)} className="rounded-lg p-1.5 text-ink-400 hover:bg-rose-50 hover:text-rose-600" aria-label="Delete phrase">
                   <Trash2 className="size-4" />
                 </button>
               </>
             )}
-            <button onClick={() => setOpen((o) => !o)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label={open ? 'Show less' : 'Show more'} aria-expanded={open}>
+            <button onClick={() => setOpen((o) => !o)} className="rounded-lg p-1.5 text-ink-400 hover:bg-ink-100 hover:text-ink-700" aria-label={open ? 'Show less' : 'Show more'} aria-expanded={open}>
               {open ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
             </button>
           </div>

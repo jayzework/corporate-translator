@@ -1,7 +1,7 @@
-import { AlertTriangle, ChevronLeft, ChevronRight, Loader2, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Loader2, RefreshCw, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { ApiError } from '../lib/api';
-import { AVATAR_STYLE, CATEGORY_EMOJI, CATEGORY_STYLE, LOADING_LINES } from '../lib/constants';
+import { AVATAR_STYLE, CATEGORY_ICON, CATEGORY_STYLE, LOADING_LINES } from '../lib/constants';
 import { cn, initials } from '../lib/utils';
 
 /* Button ------------------------------------------------------------ */
@@ -9,10 +9,10 @@ import { cn, initials } from '../lib/utils';
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent';
 const VARIANTS: Record<Variant, string> = {
   primary:
-    'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm shadow-violet-600/20 hover:from-violet-500 hover:to-indigo-500 focus-visible:ring-violet-200',
-  accent: 'bg-orange-500 text-white shadow-sm shadow-orange-500/20 hover:bg-orange-400 focus-visible:ring-orange-200',
-  secondary: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 focus-visible:ring-slate-200',
-  ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-slate-200',
+    'bg-accent-600 text-white shadow-sm shadow-accent-900/15 hover:bg-accent-700 focus-visible:ring-accent-200',
+  accent: 'bg-accent-400 text-ink-950 shadow-sm hover:bg-accent-300 focus-visible:ring-accent-200',
+  secondary: 'border border-ink-200 bg-white text-ink-700 hover:bg-ink-50 hover:border-ink-300 focus-visible:ring-ink-200',
+  ghost: 'text-ink-600 hover:bg-ink-100 hover:text-ink-900 focus-visible:ring-ink-200',
   danger: 'bg-rose-600 text-white hover:bg-rose-500 focus-visible:ring-rose-200',
 };
 
@@ -31,7 +31,7 @@ export function Button({
       {...rest}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-medium transition outline-none focus-visible:ring-4 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition outline-none focus-visible:ring-4 active:scale-[0.98] disabled:pointer-events-none disabled:bg-ink-200 disabled:text-ink-500 disabled:shadow-none',
         size === 'sm' && 'px-3 py-1.5 text-xs',
         size === 'md' && 'px-4 py-2.5 text-sm',
         size === 'lg' && 'px-5 py-3 text-base',
@@ -53,7 +53,7 @@ export function Avatar({ name, color, size = 'md' }: { name: string; color?: str
       className={cn(
         'inline-flex shrink-0 items-center justify-center rounded-full font-semibold',
         AVATAR_STYLE[color ?? 'violet'] ?? AVATAR_STYLE.violet,
-        size === 'sm' && 'size-7 text-[11px]',
+        size === 'sm' && 'size-7 text-xs',
         size === 'md' && 'size-9 text-xs',
         size === 'lg' && 'size-12 text-sm',
         size === 'xl' && 'size-20 text-2xl',
@@ -67,8 +67,8 @@ export function Avatar({ name, color, size = 'md' }: { name: string; color?: str
 
 export function CategoryBadge({ category, className }: { category: string; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset', CATEGORY_STYLE[category] ?? 'bg-slate-50 text-slate-600 ring-slate-200', className)}>
-      <span aria-hidden>{CATEGORY_EMOJI[category]}</span>
+    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset', CATEGORY_STYLE[category] ?? 'bg-ink-50 text-ink-600 ring-ink-200', className)}>
+      {(() => { const I = CATEGORY_ICON[category]; return I ? <I className="size-3" aria-hidden /> : null; })()}
       {category}
     </span>
   );
@@ -82,19 +82,19 @@ export function HumourMeter({ rating, compact }: { rating: number; compact?: boo
         {Array.from({ length: 10 }, (_, i) => (
           <span
             key={i}
-            className={cn('h-2 rounded-full transition-all', compact ? 'w-1.5' : 'w-2.5', i < rating ? (i >= 7 ? 'bg-orange-500' : i >= 4 ? 'bg-amber-400' : 'bg-yellow-300') : 'bg-slate-200')}
+            className={cn('h-2 rounded-full transition-all', compact ? 'w-1.5' : 'w-2.5', i < rating ? 'bg-ink-700' : 'bg-ink-200')}
           />
         ))}
       </div>
-      <span className="text-xs font-medium text-slate-500">
-        {rating}/10{!compact && <span className="text-slate-400"> · {label}</span>}
+      <span className="text-xs font-medium text-ink-500">
+        {rating}/10{!compact && <span className="text-ink-400"> · {label}</span>}
       </span>
     </div>
   );
 }
 
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={cn('size-5 animate-spin text-violet-500', className)} />;
+  return <Loader2 className={cn('size-5 animate-spin text-accent-500', className)} />;
 }
 
 export function Skeleton({ className }: { className?: string }) {
@@ -110,22 +110,18 @@ export function AILoading({ label }: { label?: string }) {
   }, []);
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-10 text-center" role="status">
-      <div className="relative">
-        <div className="size-12 rounded-full bg-gradient-to-tr from-violet-500 via-indigo-500 to-orange-400 opacity-90 blur-[1px] animate-spin [animation-duration:2.5s]" />
-        <div className="absolute inset-1.5 rounded-full bg-white" />
-        <span className="absolute inset-0 flex items-center justify-center text-lg">🤖</span>
-      </div>
-      <p className="text-sm font-medium text-slate-600">{label ?? LOADING_LINES[i]}</p>
+      <div className="size-12 rounded-full border-4 border-accent-100 border-t-accent-600 motion-safe:animate-spin motion-reduce:border-t-accent-400" aria-hidden />
+      <p className="text-sm font-medium text-ink-600">{label ?? LOADING_LINES[i]}</p>
     </div>
   );
 }
 
-export function EmptyState({ emoji, title, children, action }: { emoji: string; title: string; children?: ReactNode; action?: ReactNode }) {
+export function EmptyState({ icon: Icon, title, children, action }: { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white/60 px-6 py-12 text-center">
-      <div className="mb-3 text-4xl">{emoji}</div>
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-ink-200 bg-white/60 px-6 py-12 text-center">
+      <div className="mb-3 flex size-14 items-center justify-center rounded-full bg-ink-100 text-ink-600"><Icon className="size-7" aria-hidden /></div>
       <h3 className="text-base font-semibold">{title}</h3>
-      {children && <p className="mt-1 max-w-sm text-sm text-slate-500">{children}</p>}
+      {children && <p className="mt-1 max-w-sm text-sm text-ink-500">{children}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -165,7 +161,7 @@ export function PageHeader({ title, subtitle, action }: { title: string; subtitl
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+        {subtitle && <p className="mt-1 text-sm text-ink-500">{subtitle}</p>}
       </div>
       {action}
     </div>
@@ -179,7 +175,7 @@ export function Pagination({ page, pages, onChange }: { page: number; pages: num
       <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)} icon={<ChevronLeft className="size-4" />}>
         Prev
       </Button>
-      <span className="px-2 text-sm text-slate-500">
+      <span className="px-2 text-sm text-ink-500">
         Page {page} of {pages}
       </span>
       <Button variant="secondary" size="sm" disabled={page >= pages} onClick={() => onChange(page + 1)}>
@@ -205,11 +201,11 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal aria-label={title}>
-      <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-ink-900/40" onClick={onClose} />
       <div className={cn('relative max-h-[92vh] w-full animate-pop overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}>
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white/95 px-5 py-4 backdrop-blur">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-ink-100 bg-white/95 px-5 py-4 backdrop-blur">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Close">
+          <button onClick={onClose} className="rounded-lg p-1 text-ink-400 hover:bg-ink-100 hover:text-ink-600" aria-label="Close">
             <X className="size-5" />
           </button>
         </div>
@@ -238,7 +234,7 @@ export function ConfirmDialog({
 }) {
   return (
     <Modal open={open} onClose={onClose} title={title}>
-      <p className="text-sm text-slate-600">{message}</p>
+      <p className="text-sm text-ink-600">{message}</p>
       <div className="mt-6 flex justify-end gap-2">
         <Button variant="secondary" onClick={onClose}>
           Cancel
@@ -253,7 +249,7 @@ export function ConfirmDialog({
 
 export function Segmented<T extends string>({ value, onChange, options, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string }) {
   return (
-    <div className={cn('inline-flex rounded-xl bg-slate-100 p-1', className)} role="tablist">
+    <div className={cn('inline-flex rounded-full bg-ink-100 p-1', className)} role="tablist">
       {options.map((o) => (
         <button
           key={o.value}
@@ -261,8 +257,8 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition',
-            value === o.value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800',
+            'flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition',
+            value === o.value ? 'bg-ink-900 text-white' : 'text-ink-500 hover:text-ink-800',
           )}
         >
           {o.label}
