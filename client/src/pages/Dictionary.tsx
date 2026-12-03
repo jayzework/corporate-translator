@@ -129,7 +129,7 @@ function SemanticSearch() {
                     <button
                       key={s.phrase}
                       onClick={async () => (await copyText(s.phrase)) && toast('Copied to clipboard')}
-                      className="card p-4 text-left transition hover:border-orange-300"
+                      className="card p-4 text-left transition hover:border-accent-300"
                       title="Click to copy"
                     >
                       <p className="font-semibold text-ink-900">&ldquo;{s.phrase}&rdquo;</p>

@@ -77,7 +77,7 @@ export function CommunityPage() {
             setPage(1);
           }}
           options={[
-            { value: 'popular', label: <><Flame className="size-4 text-ink-1000" /> Most popular</> },
+            { value: 'popular', label: <><Flame className="size-4 text-ink-950" /> Most popular</> },
             { value: 'newest', label: <><Sparkles className="size-4" /> Newest</> },
             { value: 'mine', label: <><UserRound className="size-4" /> My submissions</> },
           ]}

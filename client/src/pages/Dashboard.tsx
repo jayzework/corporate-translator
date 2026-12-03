@@ -85,6 +85,7 @@ function PhraseOfTheDay() {
           <p className="mt-2 text-base text-ink-700">
             <span className="font-semibold text-ink-900">Translation:</span> {data.translation}
           </p>
+          {data.explanation && <p className="mt-2 max-w-2xl text-sm text-ink-500">{data.explanation}</p>}
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Button variant="secondary" size="sm" onClick={share} icon={<Share2 className="size-4" />}>
               Share
@@ -117,7 +118,7 @@ function QuickTranslate({ onDone }: { onDone: () => void }) {
 
   async function submit(e?: FormEvent) {
     e?.preventDefault();
-    if (text.trim().length < 2) return;
+    if (loading || text.trim().length < 2) return;
     setLoading(true);
     setError(null);
     try {

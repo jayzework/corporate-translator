@@ -95,6 +95,13 @@ export function Layout() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
+  // Lets toasts clear the mobile bottom bar; unset on pages without Layout (login/register).
+  useEffect(() => {
+    document.documentElement.style.setProperty('--bottom-nav-h', '3.5rem');
+    return () => {
+      document.documentElement.style.removeProperty('--bottom-nav-h');
+    };
+  }, []);
 
   return (
     <div className="min-h-screen">

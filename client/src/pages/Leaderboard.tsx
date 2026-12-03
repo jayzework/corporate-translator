@@ -30,7 +30,7 @@ function Board({ title, icon, children }: { title: string; icon: ReactNode; chil
 
 function Rank({ i }: { i: number }) {
   return (
-    <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold', i < 3 ? 'text-lg' : 'bg-ink-100 text-ink-500')}>
+    <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold', i < 3 ? 'bg-ink-900 text-white' : 'bg-ink-100 text-ink-500')}>
       {i + 1}
     </span>
   );
