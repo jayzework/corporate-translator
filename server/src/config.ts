@@ -10,6 +10,18 @@ if (!jwtSecret || jwtSecret === 'change-me-to-a-long-random-string') {
   console.warn('[config] JWT_SECRET is not set — using an insecure development secret.');
 }
 
+/** A non-negative number from the environment, or the fallback if it is unset or not a number. */
+function envMs(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const n = Number(raw);
+  if (Number.isFinite(n) && n >= 0) return n;
+  console.warn(`[config] ${name}="${raw}" is not a number of milliseconds — using ${fallback}.`);
+  return fallback;
+}
+
+const model = process.env.OPENCODE_MODEL || 'kimi-k3';
+
 export const config = {
   isProd,
   port: Number(process.env.PORT ?? 4000),
@@ -21,19 +33,24 @@ export const config = {
   ai: {
     apiKey: process.env.OPENCODE_API_KEY ?? '',
     baseUrl: (process.env.OPENCODE_BASE_URL ?? 'https://opencode.ai/inference/go/v1').replace(/\/+$/, ''),
-    model: process.env.OPENCODE_MODEL ?? 'kimi-k3',
-    timeoutMs: Number(process.env.OPENCODE_TIMEOUT_MS ?? 45000),
+    model,
+    timeoutMs: envMs('OPENCODE_TIMEOUT_MS', 45000),
   },
   ensemble: {
     // Translations go to every model here in parallel; a judge keeps the most accurate answer.
-    // One model (or empty) turns the ensemble off.
-    models: (process.env.OPENCODE_ENSEMBLE_MODELS ?? 'glm-5.3-flash,deepseek-v4.1-flash,qwen3.8-flash')
-      .split(',')
-      .map((m) => m.trim())
-      .filter(Boolean),
+    // Opt-in: unset (or a single model) means translations use OPENCODE_MODEL alone, as before.
+    models: (() => {
+      const list = (process.env.OPENCODE_ENSEMBLE_MODELS ?? '')
+        .split(',')
+        .map((m) => m.trim())
+        .filter(Boolean);
+      return list.length > 0 ? list : [model];
+    })(),
     // A model outside the ensemble, so the judge isn't grading its own answers.
     judgeModel: process.env.OPENCODE_JUDGE_MODEL || 'gpt-6-luna',
     // After the first valid answer arrives, wait at most this long for the others.
-    graceMs: Number(process.env.OPENCODE_ENSEMBLE_GRACE_MS ?? 5000),
+    graceMs: envMs('OPENCODE_ENSEMBLE_GRACE_MS', 5000),
+    // The judge gets this long; after that the first valid answer is used.
+    judgeTimeoutMs: envMs('OPENCODE_JUDGE_TIMEOUT_MS', 8000),
   },
 };

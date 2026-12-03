@@ -40,7 +40,7 @@ Corporate Translator is a full-stack, AI-powered web app that turns corporate ja
 9. **Daily phrase generation**: `GET /api/daily`, also checked hourly
 10. **Semantic search**: intent interpretation and re-ranking over the dictionary catalogue
 
-**Translation prompts live in a Claude Code skill**, `.claude/skills/corporate-translator/`. The server renders them at runtime (`server/src/ai/skill.ts`), so the app and Claude Code share one copy. Each translation is sent to several models in parallel (`OPENCODE_ENSEMBLE_MODELS`). A judge model (`OPENCODE_JUDGE_MODEL`, using the skill's `prompts/judge.md`) then compares their answers, and only the most accurate one is returned (`server/src/ai/ensemble.ts`).
+**Translation prompts live in a Claude Code skill**, `.claude/skills/corporate-translator/`. The server renders them at runtime (`server/src/ai/skill.ts`), so the app and Claude Code share one copy. When `OPENCODE_ENSEMBLE_MODELS` lists several models (opt-in; unset means `OPENCODE_MODEL` alone), each translation is sent to all of them in parallel. A judge model (`OPENCODE_JUDGE_MODEL`, using the skill's `prompts/judge.md`) then compares their answers, and only the most accurate one is returned (`server/src/ai/ensemble.ts`).
 
 Every AI call goes through `server/src/ai/client.ts`, which:
 - asks for **strict JSON** and validates it with **zod** schemas (`server/src/ai/features.ts`),

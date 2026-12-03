@@ -32,7 +32,8 @@ export type AIErrorCode =
   | 'rate_limited'
   | 'timeout'
   | 'unavailable'
-  | 'invalid_response';
+  | 'invalid_response'
+  | 'cancelled';
 
 export class AIError extends Error {
   constructor(
@@ -54,9 +55,29 @@ export function aiConfigured(): boolean {
   return Boolean(config.ai.apiKey);
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Waits `ms`, or less if `signal` aborts first (the caller then checks the signal). */
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(done, ms);
+    function done() {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    }
+    signal?.addEventListener('abort', done, { once: true });
+  });
+}
 
-async function chatCompletion(messages: ChatMessage[], temperature: number, session: string, model: string): Promise<string> {
+/** The caller gave up on this request (e.g. the ensemble already has its answer). Never shown to users. */
+const cancelledError = () => new AIError('cancelled', 'The AI request was cancelled.', 503, false);
+
+async function chatCompletion(
+  messages: ChatMessage[],
+  temperature: number,
+  session: string,
+  model: string,
+  signal?: AbortSignal,
+): Promise<string> {
   if (!config.ai.apiKey) {
     throw new AIError(
       'not_configured',
@@ -70,12 +91,13 @@ async function chatCompletion(messages: ChatMessage[], temperature: number, sess
   let lastError: AIError | undefined;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (signal?.aborted) throw cancelledError();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), config.ai.timeoutMs);
     try {
       const res = await fetch(`${config.ai.baseUrl}/chat/completions`, {
         method: 'POST',
-        signal: controller.signal,
+        signal: signal ? AbortSignal.any([controller.signal, signal]) : controller.signal,
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${config.ai.apiKey}`,
@@ -102,7 +124,7 @@ async function chatCompletion(messages: ChatMessage[], temperature: number, sess
           true,
         );
         if (attempt < maxAttempts) {
-          await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 8000) : 1500 * attempt);
+          await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 8000) : 1500 * attempt, signal);
           continue;
         }
         throw lastError;
@@ -110,7 +132,7 @@ async function chatCompletion(messages: ChatMessage[], temperature: number, sess
       if (res.status >= 500) {
         lastError = new AIError('unavailable', `The AI service is unavailable (HTTP ${res.status}). Please try again.`, 503, true);
         if (attempt < maxAttempts) {
-          await sleep(1000 * attempt);
+          await sleep(1000 * attempt, signal);
           continue;
         }
         throw lastError;
@@ -131,12 +153,13 @@ async function chatCompletion(messages: ChatMessage[], temperature: number, sess
       return content;
     } catch (err) {
       if (err instanceof AIError) throw err;
+      if (signal?.aborted) throw cancelledError();
       const aborted = err instanceof Error && err.name === 'AbortError';
       lastError = aborted
         ? new AIError('timeout', 'The AI took too long to respond. Please try again.', 504, true)
         : new AIError('unavailable', 'Could not reach the AI service. Check your connection and try again.', 503, true);
       if (attempt < maxAttempts && !aborted) {
-        await sleep(800 * attempt);
+        await sleep(800 * attempt, signal);
         continue;
       }
       throw lastError;
@@ -188,6 +211,8 @@ export async function aiJSON<T extends z.ZodType>(opts: {
   task: string;
   /** Defaults to OPENCODE_MODEL. */
   model?: string;
+  /** Aborting it cancels the request and any retries; the call then rejects with code 'cancelled'. */
+  signal?: AbortSignal;
 }): Promise<z.infer<T>> {
   const model = opts.model ?? config.ai.model;
   const messages: ChatMessage[] = [
@@ -199,7 +224,7 @@ export async function aiJSON<T extends z.ZodType>(opts: {
   const session = sessionId(opts.task, model);
 
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const raw = await chatCompletion(messages, temperature, session, model);
+    const raw = await chatCompletion(messages, temperature, session, model, opts.signal);
     let problem: string;
     try {
       const parsed = opts.schema.safeParse(extractJSON(raw));

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { config } from '../config.js';
-import { aiJSON } from './client.js';
+import { AIError, aiJSON } from './client.js';
 import { renderPrompt } from './skill.js';
 
 /**
@@ -9,9 +9,12 @@ import { renderPrompt } from './skill.js';
  *
  * Failure handling, from best to worst:
  *  - several valid answers → the judge picks one
- *  - judge fails or answers nonsense → first valid answer, in OPENCODE_ENSEMBLE_MODELS order
+ *  - judge fails, answers nonsense or misses OPENCODE_JUDGE_TIMEOUT_MS → first valid answer,
+ *    in OPENCODE_ENSEMBLE_MODELS order
  *  - one valid answer → returned without judging
  *  - none → the first model's error is thrown, as a single call would
+ * Models still running when the grace period ends are cancelled, retries included, so a slow
+ * model doesn't keep using quota after the answer has been sent.
  */
 
 const judgeSchema = z.object({
@@ -53,6 +56,20 @@ function settleWithGrace<R>(promises: Promise<R>[], graceMs: number): Promise<Pr
   });
 }
 
+/** The candidate id the judge named: "B", "b", "Candidate B" and "B." all give "B". */
+export function parseWinner(winner: string, ids: string[]): string | undefined {
+  const up = winner.trim().toUpperCase();
+  if (ids.includes(up)) return up;
+  const letters = up.match(/\b[A-Z]\b/g) ?? [];
+  const named = [...new Set(letters.filter((l) => ids.includes(l)))];
+  return named.length === 1 ? named[0] : undefined;
+}
+
+/** JSON for the judge, with "<" escaped so text the model echoed can't close or open a tag. */
+function candidateJSON(result: unknown): string {
+  return JSON.stringify(result, null, 2).replace(/</g, '\\u003c');
+}
+
 function shuffle<T>(items: T[]): T[] {
   const a = [...items];
   for (let i = a.length - 1; i > 0; i--) {
@@ -77,8 +94,12 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
   if (models.length <= 1) return aiJSON({ ...opts, model: models[0] });
 
   const started = Date.now();
-  const calls = models.map((model) => aiJSON({ ...opts, model }).then((result) => ({ model, result })));
+  const stragglers = new AbortController();
+  const calls = models.map((model) =>
+    aiJSON({ ...opts, model, signal: stragglers.signal }).then((result) => ({ model, result })),
+  );
   const settled = await settleWithGrace(calls, config.ensemble.graceMs);
+  stragglers.abort(); // cancel anything still running; settled calls ignore it
 
   // Keep the models' listed order, so the fallback is the first-listed model.
   const valid: Candidate<z.infer<T>>[] = [];
@@ -101,7 +122,7 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
   // Shuffle and relabel, so the judge can't favour a position or a model name.
   const labelled = shuffle(valid).map((c, i) => ({ id: String.fromCharCode(65 + i), ...c }));
   const candidates = labelled
-    .map((c) => `<candidate id="${c.id}">\n${JSON.stringify(c.result, null, 2)}\n</candidate>`)
+    .map((c) => `<candidate id="${c.id}">\n${candidateJSON(c.result)}\n</candidate>`)
     .join('\n\n');
   const safeInput = opts.input.replace(/<\/?input>/gi, '');
 
@@ -111,10 +132,12 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
       model: config.ensemble.judgeModel,
       temperature: 0,
       schema: judgeSchema,
+      signal: AbortSignal.timeout(config.ensemble.judgeTimeoutMs),
       system: renderPrompt('judge', { task: opts.brief }),
       user: `<input>\n${safeInput}\n</input>\n\n${candidates}`,
     });
-    const winner = labelled.find((c) => c.id === verdict.winner.trim().toUpperCase().replace(/[^A-Z]/g, ''));
+    const winnerId = parseWinner(verdict.winner, labelled.map((c) => c.id));
+    const winner = labelled.find((c) => c.id === winnerId);
     if (winner) {
       console.log(
         `[ensemble] ${opts.task}: ${winner.model} won of [${labelled.map((c) => c.model).join(', ')}] in ${Date.now() - started}ms — ${verdict.reason ?? ''}`,
@@ -123,7 +146,11 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
     }
     console.warn(`[ensemble] ${opts.task}: judge named unknown candidate "${verdict.winner}", using ${valid[0].model}`);
   } catch (e) {
-    console.warn(`[ensemble] ${opts.task}: judge failed (${(e as Error).message}), using ${valid[0].model}`);
+    const why =
+      e instanceof AIError && e.code === 'cancelled'
+        ? `judge timed out after ${config.ensemble.judgeTimeoutMs}ms`
+        : `judge failed (${(e as Error).message})`;
+    console.warn(`[ensemble] ${opts.task}: ${why}, using ${valid[0].model}`);
   }
   return valid[0].result;
 }

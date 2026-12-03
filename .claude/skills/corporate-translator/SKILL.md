@@ -44,7 +44,7 @@ the intensity. So don't answer from a single attempt. Ask several models and kee
 
 ## How the app does the same thing
 
-`server/src/ai/ensemble.ts` sends the rendered prompt to every model in `OPENCODE_ENSEMBLE_MODELS`
+`server/src/ai/ensemble.ts` sends the rendered prompt to every model in `OPENCODE_ENSEMBLE_MODELS` (opt-in; unset means `OPENCODE_MODEL` alone)
 (comma-separated, set in `server/.env`) in parallel. `OPENCODE_JUDGE_MODEL` (default `gpt-6-luna`, outside the ensemble) then judges the answers
 with `prompts/judge.md`, and the API returns only the winning answer. Answers that arrive more than
 `OPENCODE_ENSEMBLE_GRACE_MS` after the first one are left out. If the judge fails, the app falls back
