@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { CATEGORIES, type Category, type Personality } from '../lib/constants.js';
 import { aiJSON } from './client.js';
-import { ensembleJSON } from './ensemble.js';
+import { ensembleJSON, type EnsembleReport } from './ensemble.js';
 import { personalityGuide, renderPrompt } from './skill.js';
 
 /* ------------------------------------------------------------------ */
@@ -74,9 +74,12 @@ export const toHumanSchema = z.object({
 });
 export type ToHuman = z.infer<typeof toHumanSchema>;
 
-export function translateToHuman(input: string, personality: Personality, previous?: string): Promise<ToHuman> {
+/** The winning translation, plus every model's answer when the multi-model ensemble is on. */
+export type WithEnsemble<R> = R & { ensemble?: EnsembleReport };
+
+export async function translateToHuman(input: string, personality: Personality, previous?: string): Promise<WithEnsemble<ToHuman>> {
   const p = personalityGuide(personality);
-  return ensembleJSON({
+  const { result, report } = await ensembleJSON({
     task: `to_human:${personality}`,
     temperature: previous ? 1.0 : 0.8,
     schema: toHumanSchema,
@@ -92,6 +95,7 @@ export function translateToHuman(input: string, personality: Personality, previo
     input,
     brief: `Translate corporate jargon into plain human language, in the "${p.label}" personality (${p.voice}).`,
   });
+  return { ...result, ensemble: report };
 }
 
 /* ------------------------------------------------------------------ */
@@ -111,9 +115,9 @@ export const toCorporateSchema = z.object({
 });
 export type ToCorporate = z.infer<typeof toCorporateSchema>;
 
-export function translateToCorporate(input: string, intensity: number, previous?: string): Promise<ToCorporate> {
+export async function translateToCorporate(input: string, intensity: number, previous?: string): Promise<WithEnsemble<ToCorporate>> {
   const scale = renderPrompt('intensity-scale');
-  return ensembleJSON({
+  const { result, report } = await ensembleJSON({
     task: `to_corporate:${intensity}`,
     temperature: previous ? 1.0 : 0.85,
     schema: toCorporateSchema,
@@ -129,6 +133,7 @@ export function translateToCorporate(input: string, intensity: number, previous?
     input,
     brief: `Rewrite plain human text into corporate language at intensity ${intensity}/10, keeping its meaning, plus alternatives at intensities 2, 6 and 10.\n${scale}`,
   });
+  return { ...result, ensemble: report };
 }
 
 /* ------------------------------------------------------------------ */

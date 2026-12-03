@@ -1,9 +1,9 @@
-import { BookPlus, Briefcase, Check, Copy, Eye, RefreshCw, Star } from 'lucide-react';
+import { BookPlus, Briefcase, Check, ChevronDown, Copy, Eye, RefreshCw, Star, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { useToast } from '../context/ToastContext';
 import { api } from '../lib/api';
 import { INTENSITY_LABELS, personalityById } from '../lib/constants';
-import type { Translation } from '../lib/types';
+import type { EnsembleReport, Translation } from '../lib/types';
 import { cn, copyText } from '../lib/utils';
 import { PhraseFormModal } from './PhraseForm';
 import { Button, CategoryBadge, HumourMeter } from './ui';
@@ -19,6 +19,59 @@ export function JargonMeter({ score }: { score: number }) {
         {score}% · {label}
       </span>
     </div>
+  );
+}
+
+const OUTCOME_TEXT: Record<EnsembleReport['outcome'], string> = {
+  judged: 'picked the most accurate answer',
+  fallback: "couldn't decide in time, so the first model's answer was used",
+  single: '',
+};
+
+/** Collapsed by default: what every model answered and how the judge scored each answer. */
+function ModelComparison({ report }: { report: EnsembleReport }) {
+  const ranked = [...report.candidates].sort((a, b) => Number(b.winner) - Number(a.winner) || (b.accuracy ?? 0) - (a.accuracy ?? 0));
+  return (
+    <details className="group border-t border-ink-100 pt-4">
+      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ink-800 select-none [&::-webkit-details-marker]:hidden">
+        <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden />
+        Compare models ({report.candidates.length} {report.candidates.length === 1 ? 'answer' : 'answers'})
+      </summary>
+      <div className="mt-3 space-y-3">
+        <p className="text-xs text-ink-500">
+          {report.judge_model ? (
+            <>
+              Judge <span className="font-semibold text-ink-700">{report.judge_model}</span> {OUTCOME_TEXT[report.outcome]}
+            </>
+          ) : (
+            'Only one model answered in time, so there was nothing to compare'
+          )}
+          {report.reason && <>. &ldquo;{report.reason}&rdquo;</>}
+        </p>
+        <ul className="space-y-2">
+          {ranked.map((c) => (
+            <li key={c.model} className={cn('rounded-2xl px-4 py-3', c.winner ? 'bg-ink-100 ring-1 ring-ink-300' : 'bg-ink-50')}>
+              <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-mono font-semibold text-ink-800">{c.model}</span>
+                {c.winner && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-ink-900 px-2 py-0.5 font-bold text-white">
+                    <Trophy className="size-3" aria-hidden /> Shown above
+                  </span>
+                )}
+                {c.accuracy != null && <span className="font-semibold text-ink-600 tabular-nums">Accuracy {c.accuracy}/10</span>}
+              </div>
+              <p className="text-sm text-ink-800">{c.translated_text}</p>
+              {c.note && <p className="mt-1 text-xs text-ink-500 italic">Judge: {c.note}</p>}
+            </li>
+          ))}
+        </ul>
+        {report.missed.length > 0 && (
+          <p className="text-xs text-ink-500">
+            No answer in time from <span className="font-mono">{report.missed.join(', ')}</span>.
+          </p>
+        )}
+      </div>
+    </details>
   );
 }
 
@@ -148,6 +201,8 @@ export function TranslationResult({
             </ul>
           </div>
         )}
+
+        {!compact && t.details.ensemble && <ModelComparison report={t.details.ensemble} />}
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-ink-100 pt-4">
           {t.humour_rating != null && (

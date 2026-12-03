@@ -64,7 +64,7 @@ async function performTranslation(userId: number, body: TranslateInput, detectio
       category: r.category,
       humour_rating: r.humour_rating,
       jargon_score: r.jargon_score,
-      details: { jargon_terms: r.jargon_terms, detection },
+      details: { jargon_terms: r.jargon_terms, detection, ensemble: r.ensemble },
     };
   } else {
     const r = await translateToCorporate(body.text, body.intensity, body.previous);
@@ -78,7 +78,7 @@ async function performTranslation(userId: number, body: TranslateInput, detectio
       category: r.category,
       humour_rating: r.humour_rating,
       jargon_score: null,
-      details: { buzzwords: r.buzzwords, alternatives: r.alternatives, detection },
+      details: { buzzwords: r.buzzwords, alternatives: r.alternatives, detection, ensemble: r.ensemble },
     };
   }
 

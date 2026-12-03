@@ -79,6 +79,33 @@ function shuffle<T>(items: T[]): T[] {
   return a;
 }
 
+/** What each model answered and how the judge scored it, for the app's "compare models" section. */
+export interface EnsembleReport {
+  /** judged: the judge picked the winner. fallback: the judge failed, so the first valid answer was used. single: only one model answered in time. */
+  outcome: 'judged' | 'fallback' | 'single';
+  judge_model: string | null;
+  reason: string | null;
+  candidates: {
+    model: string;
+    winner: boolean;
+    translated_text: string;
+    hidden_meaning: string | null;
+    accuracy: number | null;
+    note: string | null;
+  }[];
+  /** Models that failed or didn't answer within the grace period. */
+  missed: string[];
+}
+
+function textField(result: unknown, key: string): string | null {
+  const v = (result as Record<string, unknown> | null)?.[key];
+  return typeof v === 'string' ? v : null;
+}
+
+/**
+ * Runs the prompt on every OPENCODE_ENSEMBLE_MODELS model and returns the winning answer, plus a
+ * report of every answer. The report is undefined when the ensemble is off (one model).
+ */
 export async function ensembleJSON<T extends z.ZodType>(opts: {
   system: string;
   user: string;
@@ -89,9 +116,9 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
   brief: string;
   /** The original user text, shown to the judge in <input> tags. */
   input: string;
-}): Promise<z.infer<T>> {
+}): Promise<{ result: z.infer<T>; report?: EnsembleReport }> {
   const models = config.ensemble.models;
-  if (models.length <= 1) return aiJSON({ ...opts, model: models[0] });
+  if (models.length <= 1) return { result: await aiJSON({ ...opts, model: models[0] }) };
 
   const started = Date.now();
   const stragglers = new AbortController();
@@ -114,9 +141,30 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
     );
     throw firstError ?? new Error('All ensemble models failed');
   }
+
+  const missed = models.filter((m) => !valid.some((c) => c.model === m));
+  const report = (
+    outcome: EnsembleReport['outcome'],
+    winnerModel: string,
+    verdict?: { reason?: string; scores: Map<string, { accuracy: number; note: string | null }> },
+  ): EnsembleReport => ({
+    outcome,
+    judge_model: outcome === 'single' ? null : config.ensemble.judgeModel,
+    reason: verdict?.reason?.trim() || null,
+    candidates: valid.map((c) => ({
+      model: c.model,
+      winner: c.model === winnerModel,
+      translated_text: textField(c.result, 'translated_text') ?? '',
+      hidden_meaning: textField(c.result, 'hidden_meaning'),
+      accuracy: verdict?.scores.get(c.model)?.accuracy ?? null,
+      note: verdict?.scores.get(c.model)?.note ?? null,
+    })),
+    missed,
+  });
+
   if (valid.length === 1) {
     console.log(`[ensemble] ${opts.task}: only ${valid[0].model} answered`);
-    return valid[0].result;
+    return { result: valid[0].result, report: report('single', valid[0].model) };
   }
 
   // Shuffle and relabel, so the judge can't favour a position or a model name.
@@ -125,6 +173,7 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
     .map((c) => `<candidate id="${c.id}">\n${candidateJSON(c.result)}\n</candidate>`)
     .join('\n\n');
   const safeInput = opts.input.replace(/<\/?input>/gi, '');
+  const ids = labelled.map((c) => c.id);
 
   try {
     const verdict = await aiJSON({
@@ -136,13 +185,21 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
       system: renderPrompt('judge', { task: opts.brief }),
       user: `<input>\n${safeInput}\n</input>\n\n${candidates}`,
     });
-    const winnerId = parseWinner(verdict.winner, labelled.map((c) => c.id));
+    // Map the judge's per-candidate scores back from labels to models.
+    const scores = new Map<string, { accuracy: number; note: string | null }>();
+    for (const sc of verdict.scores ?? []) {
+      const c = labelled.find((l) => l.id === parseWinner(sc.id, ids));
+      if (c && Number.isFinite(sc.accuracy)) {
+        scores.set(c.model, { accuracy: Math.min(10, Math.max(1, Math.round(sc.accuracy))), note: sc.note?.trim() || null });
+      }
+    }
+    const winnerId = parseWinner(verdict.winner, ids);
     const winner = labelled.find((c) => c.id === winnerId);
     if (winner) {
       console.log(
         `[ensemble] ${opts.task}: ${winner.model} won of [${labelled.map((c) => c.model).join(', ')}] in ${Date.now() - started}ms — ${verdict.reason ?? ''}`,
       );
-      return winner.result;
+      return { result: winner.result, report: report('judged', winner.model, { reason: verdict.reason, scores }) };
     }
     console.warn(`[ensemble] ${opts.task}: judge named unknown candidate "${verdict.winner}", using ${valid[0].model}`);
   } catch (e) {
@@ -152,5 +209,5 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
         : `judge failed (${(e as Error).message})`;
     console.warn(`[ensemble] ${opts.task}: ${why}, using ${valid[0].model}`);
   }
-  return valid[0].result;
+  return { result: valid[0].result, report: report('fallback', valid[0].model) };
 }
