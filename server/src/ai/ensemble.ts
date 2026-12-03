@@ -17,13 +17,34 @@ import { renderPrompt } from './skill.js';
  * model doesn't keep using quota after the answer has been sent.
  */
 
-const judgeSchema = z.object({
-  winner: z.string().trim().min(1),
-  scores: z
-    .array(z.object({ id: z.string(), accuracy: z.coerce.number(), note: z.string().optional() }))
-    .optional(),
-  reason: z.string().optional(),
+/**
+ * Only `winner` is required. Scores and reason are best effort: a null note or an "8/10" score
+ * must not throw away a clear verdict (and burn the judge's time budget on a repair round-trip).
+ */
+export const judgeSchema = z.object({
+  winner: z.coerce.string().trim().min(1),
+  scores: z.array(z.unknown()).nullish().catch(undefined),
+  reason: z.string().nullish().catch(undefined),
 });
+
+export const scoreSchema = z.object({
+  id: z.coerce.string(),
+  accuracy: z.preprocess((v) => {
+    if (typeof v === 'number') return v;
+    const m = typeof v === 'string' ? v.match(/\d+(\.\d+)?/) : null; // "8", "8/10", "8 out of 10"
+    return m ? Number(m[0]) : undefined;
+  }, z.number().finite()),
+  note: z.string().nullish().catch(undefined),
+});
+
+/** Escapes "<" so user-supplied text can't open or close the judge's <input>/<candidate>/<previous> tags. */
+const escapeTags = (text: string) => text.replace(/</g, '&lt;');
+
+/** For spotting a regenerated answer that just repeats the rejected one. */
+const sameText = (a: string, b: string) => {
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return norm(a) === norm(b);
+};
 
 interface Candidate<R> {
   model: string;
@@ -81,8 +102,10 @@ function shuffle<T>(items: T[]): T[] {
 
 /** What each model answered and how the judge scored it, for the app's "compare models" section. */
 export interface EnsembleReport {
-  /** judged: the judge picked the winner. fallback: the judge failed, so the first valid answer was used. single: only one model answered in time. */
+  /** judged: the judge picked the winner. fallback: the judge couldn't pick, so the first valid answer was used. single: only one model returned a valid answer. */
   outcome: 'judged' | 'fallback' | 'single';
+  /** Why the judge couldn't pick (outcome 'fallback' only). */
+  fallback_reason: 'timeout' | 'error' | 'unclear' | null;
   judge_model: string | null;
   reason: string | null;
   candidates: {
@@ -95,6 +118,8 @@ export interface EnsembleReport {
   }[];
   /** Models that failed or didn't answer within the grace period. */
   missed: string[];
+  /** On regenerate: models whose answer just repeated the rejected one, so it was left out. */
+  repeated: string[];
 }
 
 function textField(result: unknown, key: string): string | null {
@@ -116,6 +141,8 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
   brief: string;
   /** The original user text, shown to the judge in <input> tags. */
   input: string;
+  /** On regenerate: the answer the user rejected. Repeats of it are dropped and the judge is told. */
+  previous?: string;
 }): Promise<{ result: z.infer<T>; report?: EnsembleReport }> {
   const models = config.ensemble.models;
   if (models.length <= 1) return { result: await aiJSON({ ...opts, model: models[0] }) };
@@ -133,6 +160,20 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
   for (const s of settled) if (s.status === 'fulfilled') valid.push(s.value);
   valid.sort((a, b) => models.indexOf(a.model) - models.indexOf(b.model));
 
+  const missed = models.filter((m) => !valid.some((c) => c.model === m));
+  const repeated: string[] = [];
+
+  // On regenerate, drop answers that just repeat the rejected one, unless that would leave none.
+  if (opts.previous) {
+    const prev = opts.previous;
+    const fresh = valid.filter((c) => !sameText(textField(c.result, 'translated_text') ?? '', prev));
+    if (fresh.length > 0 && fresh.length < valid.length) {
+      repeated.push(...valid.filter((c) => !fresh.includes(c)).map((c) => c.model));
+      console.log(`[ensemble] ${opts.task}: dropped ${repeated.join(', ')} for repeating the previous answer`);
+      valid.splice(0, valid.length, ...fresh);
+    }
+  }
+
   if (valid.length === 0) {
     // Every model failed: surface the first error, as a single call would.
     const firstError = await calls[0].then(
@@ -142,13 +183,14 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
     throw firstError ?? new Error('All ensemble models failed');
   }
 
-  const missed = models.filter((m) => !valid.some((c) => c.model === m));
   const report = (
     outcome: EnsembleReport['outcome'],
     winnerModel: string,
-    verdict?: { reason?: string; scores: Map<string, { accuracy: number; note: string | null }> },
+    verdict?: { reason?: string | null; scores: Map<string, { accuracy: number; note: string | null }> },
+    fallbackReason: EnsembleReport['fallback_reason'] = null,
   ): EnsembleReport => ({
     outcome,
+    fallback_reason: fallbackReason,
     judge_model: outcome === 'single' ? null : config.ensemble.judgeModel,
     reason: verdict?.reason?.trim() || null,
     candidates: valid.map((c) => ({
@@ -160,6 +202,7 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
       note: verdict?.scores.get(c.model)?.note ?? null,
     })),
     missed,
+    repeated,
   });
 
   if (valid.length === 1) {
@@ -172,8 +215,12 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
   const candidates = labelled
     .map((c) => `<candidate id="${c.id}">\n${candidateJSON(c.result)}\n</candidate>`)
     .join('\n\n');
-  const safeInput = opts.input.replace(/<\/?input>/gi, '');
   const ids = labelled.map((c) => c.id);
+  const brief = opts.previous
+    ? `${opts.brief}\nThe user asked for a FRESH version, different from the previous answer in <previous> tags. A candidate that essentially repeats it fails the brief.`
+    : opts.brief;
+  const previousBlock = opts.previous ? `<previous>\n${escapeTags(opts.previous.slice(0, 600))}\n</previous>\n\n` : '';
+  let fallbackReason: EnsembleReport['fallback_reason'] = 'unclear';
 
   try {
     const verdict = await aiJSON({
@@ -182,15 +229,17 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
       temperature: 0,
       schema: judgeSchema,
       signal: AbortSignal.timeout(config.ensemble.judgeTimeoutMs),
-      system: renderPrompt('judge', { task: opts.brief }),
-      user: `<input>\n${safeInput}\n</input>\n\n${candidates}`,
+      system: renderPrompt('judge', { task: brief }),
+      user: `<input>\n${escapeTags(opts.input)}\n</input>\n\n${previousBlock}${candidates}`,
     });
     // Map the judge's per-candidate scores back from labels to models.
     const scores = new Map<string, { accuracy: number; note: string | null }>();
-    for (const sc of verdict.scores ?? []) {
-      const c = labelled.find((l) => l.id === parseWinner(sc.id, ids));
-      if (c && Number.isFinite(sc.accuracy)) {
-        scores.set(c.model, { accuracy: Math.min(10, Math.max(1, Math.round(sc.accuracy))), note: sc.note?.trim() || null });
+    for (const raw of verdict.scores ?? []) {
+      const sc = scoreSchema.safeParse(raw);
+      if (!sc.success) continue; // one malformed score shouldn't cost the others
+      const c = labelled.find((l) => l.id === parseWinner(sc.data.id, ids));
+      if (c) {
+        scores.set(c.model, { accuracy: Math.min(10, Math.max(1, Math.round(sc.data.accuracy))), note: sc.data.note?.trim() || null });
       }
     }
     const winnerId = parseWinner(verdict.winner, ids);
@@ -203,11 +252,10 @@ export async function ensembleJSON<T extends z.ZodType>(opts: {
     }
     console.warn(`[ensemble] ${opts.task}: judge named unknown candidate "${verdict.winner}", using ${valid[0].model}`);
   } catch (e) {
-    const why =
-      e instanceof AIError && e.code === 'cancelled'
-        ? `judge timed out after ${config.ensemble.judgeTimeoutMs}ms`
-        : `judge failed (${(e as Error).message})`;
+    const timedOut = e instanceof AIError && e.code === 'cancelled';
+    fallbackReason = timedOut ? 'timeout' : 'error';
+    const why = timedOut ? `judge timed out after ${config.ensemble.judgeTimeoutMs}ms` : `judge failed (${(e as Error).message})`;
     console.warn(`[ensemble] ${opts.task}: ${why}, using ${valid[0].model}`);
   }
-  return { result: valid[0].result, report: report('fallback', valid[0].model) };
+  return { result: valid[0].result, report: report('fallback', valid[0].model, undefined, fallbackReason) };
 }

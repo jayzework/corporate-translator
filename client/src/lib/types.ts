@@ -38,6 +38,8 @@ export interface Translation {
 /** Every model's answer for one translation, when the server's multi-model mode is on. */
 export interface EnsembleReport {
   outcome: 'judged' | 'fallback' | 'single';
+  /** Missing on translations saved before this field existed. */
+  fallback_reason?: 'timeout' | 'error' | 'unclear' | null;
   judge_model: string | null;
   reason: string | null;
   candidates: {
@@ -49,6 +51,7 @@ export interface EnsembleReport {
     note: string | null;
   }[];
   missed: string[];
+  repeated?: string[];
 }
 
 export interface Detection {

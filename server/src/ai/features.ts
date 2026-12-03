@@ -93,6 +93,7 @@ export async function translateToHuman(input: string, personality: Personality, 
       ? `${tag(input)}\nGive a fresh, different take from this previous translation (do not repeat it): "${previous.slice(0, 600)}"`
       : tag(input),
     input,
+    previous,
     brief: `Translate corporate jargon into plain human language, in the "${p.label}" personality (${p.voice}).`,
   });
   return { ...result, ensemble: report };
@@ -131,6 +132,7 @@ export async function translateToCorporate(input: string, intensity: number, pre
       ? `${tag(input)}\nWrite a fresh, different version from this previous one: "${previous.slice(0, 600)}"`
       : tag(input),
     input,
+    previous,
     brief: `Rewrite plain human text into corporate language at intensity ${intensity}/10, keeping its meaning, plus alternatives at intensities 2, 6 and 10.\n${scale}`,
   });
   return { ...result, ensemble: report };

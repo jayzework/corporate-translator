@@ -22,11 +22,12 @@ export function JargonMeter({ score }: { score: number }) {
   );
 }
 
-const OUTCOME_TEXT: Record<EnsembleReport['outcome'], string> = {
-  judged: 'picked the most accurate answer',
-  fallback: "couldn't decide in time, so the first model's answer was used",
-  single: '',
-};
+function outcomeText(r: EnsembleReport): string {
+  if (r.outcome === 'judged') return 'picked the most accurate answer';
+  const why =
+    r.fallback_reason === 'timeout' ? 'ran out of time' : r.fallback_reason === 'error' ? 'hit an error' : "couldn't pick a clear winner";
+  return `${why}, so the first model's answer was used`;
+}
 
 /** Collapsed by default: what every model answered and how the judge scored each answer. */
 function ModelComparison({ report }: { report: EnsembleReport }) {
@@ -41,10 +42,10 @@ function ModelComparison({ report }: { report: EnsembleReport }) {
         <p className="text-xs text-ink-500">
           {report.judge_model ? (
             <>
-              Judge <span className="font-semibold text-ink-700">{report.judge_model}</span> {OUTCOME_TEXT[report.outcome]}
+              Judge <span className="font-semibold text-ink-700">{report.judge_model}</span> {outcomeText(report)}
             </>
           ) : (
-            'Only one model answered in time, so there was nothing to compare'
+            'Only one model returned a usable answer, so there was nothing to compare'
           )}
           {report.reason && <>. &ldquo;{report.reason}&rdquo;</>}
         </p>
@@ -67,7 +68,12 @@ function ModelComparison({ report }: { report: EnsembleReport }) {
         </ul>
         {report.missed.length > 0 && (
           <p className="text-xs text-ink-500">
-            No answer in time from <span className="font-mono">{report.missed.join(', ')}</span>.
+            No usable answer from <span className="font-mono">{report.missed.join(', ')}</span> (an error, or too slow).
+          </p>
+        )}
+        {!!report.repeated?.length && (
+          <p className="text-xs text-ink-500">
+            Left out for repeating the previous answer: <span className="font-mono">{report.repeated.join(', ')}</span>.
           </p>
         )}
       </div>

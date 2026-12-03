@@ -44,7 +44,8 @@ export const config = {
         .split(',')
         .map((m) => m.trim())
         .filter(Boolean);
-      return list.length > 0 ? list : [model];
+      // Duplicates are dropped: results are matched back to models by name.
+      return list.length > 0 ? [...new Set(list)] : [model];
     })(),
     // A model outside the ensemble, so the judge isn't grading its own answers.
     judgeModel: process.env.OPENCODE_JUDGE_MODEL || 'gpt-6-luna',
